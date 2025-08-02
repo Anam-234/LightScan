@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Blueprint - Emergency Lighting Detection{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Hero Section -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 mb-3">
+                <i class="fas fa-lightbulb text-warning me-3"></i>
+                Emergency Lighting Detection
+            </h1>
+            <p class="lead text-muted">
+                Upload electrical blueprint PDFs to automatically detect and classify emergency lighting fixtures using AI vision, OCR, and LLM technology.
+            </p>
+        </div>
+
+        <!-- Upload Form -->
+        <div class="card shadow-lg mb-5">
+            <div class="card-header bg-primary text-white">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-upload me-2"></i>
+                    Upload Blueprint PDF
+                </h4>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('upload_blueprint') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-4">
+                        <label for="pdf_file" class="form-label">
+                            <i class="fas fa-file-pdf me-2"></i>
+                            Select Blueprint PDF
+                        </label>
+                        <input type="file" class="form-control form-control-lg" id="pdf_file" name="pdf_file" 
+                               accept=".pdf" required>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Supported format: PDF (max 50MB). Multi-sheet blueprints are supported.
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>
+                            Start AI Analysis
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Process Overview -->
+        <div class="card mb-5">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-cogs me-2"></i>
+                    AI Processing Pipeline
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="text-center">
+                            <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-file-pdf text-white"></i>
+                            </div>
+                            <h6>PDF Processing</h6>
+                            <small class="text-muted">Convert multi-sheet PDFs to high-resolution images</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="text-center">
+                            <div class="bg-success rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-eye text-white"></i>
+                            </div>
+                            <h6>Computer Vision</h6>
+                            <small class="text-muted">Detect emergency lighting fixtures using OpenCV</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="text-center">
+                            <div class="bg-info rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-text-height text-white"></i>
+                            </div>
+                            <h6>OCR Extraction</h6>
+                            <small class="text-muted">Extract symbols, text, and schedule data</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="text-center">
+                            <div class="bg-warning rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-robot text-white"></i>
+                            </div>
+                            <h6>LLM Analysis</h6>
+                            <small class="text-muted">Group and classify fixtures using AI</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Jobs -->
+        {% if recent_jobs %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Recent Processing Jobs
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Sheets</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job in recent_jobs %}
+                            <tr>
+                                <td>
+                                    <i class="fas fa-file-pdf me-2 text-danger"></i>
+                                    {{ job.original_filename }}
+                                </td>
+                                <td>
+                                    {% if job.status == 'completed' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check me-1"></i>Completed
+                                        </span>
+                                    {% elif job.status == 'processing' %}
+                                        <span class="badge bg-primary">
+                                            <i class="fas fa-spinner fa-spin me-1"></i>Processing
+                                        </span>
+                                    {% elif job.status == 'failed' %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times me-1"></i>Failed
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-clock me-1"></i>Pending
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ job.created_at.strftime('%Y-%m-%d %H:%M') if job.created_at else 'Unknown' }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if job.total_sheets %}
+                                        <span class="badge bg-info">{{ job.total_sheets }} sheets</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('job_status', job_id=job.id) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </a>
+                                    {% if job.status == 'completed' %}
+                                        <a href="{{ url_for('view_results', job_id=job.id) }}" 
+                                           class="btn btn-sm btn-outline-success">
+                                            <i class="fas fa-chart-bar me-1"></i>Results
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    const fileInput = document.getElementById('pdf_file');
+    const uploadBtn = document.getElementById('uploadBtn');
+    
+    if (fileInput.files.length === 0) {
+        e.preventDefault();
+        alert('Please select a PDF file to upload.');
+        return;
+    }
+    
+    // Check file size (50MB limit)
+    if (fileInput.files[0].size > 50 * 1024 * 1024) {
+        e.preventDefault();
+        alert('File size must be less than 50MB.');
+        return;
+    }
+    
+    // Update button to show upload progress
+    uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
+    uploadBtn.disabled = true;
+});
+</script>
+{% endblock %}

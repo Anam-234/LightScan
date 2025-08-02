@@ -1,0 +1,511 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if job %}
+    Processing Results - {{ job.original_filename }}
+{% else %}
+    Processing Results
+{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js for visualizations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+{% if job %}
+<div class="row">
+    <div class="col-12">
+        <!-- Job Header -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="card-title mb-1">
+                        <i class="fas fa-file-pdf me-2 text-danger"></i>
+                        {{ job.original_filename }}
+                    </h4>
+                    <small class="text-muted">
+                        Uploaded: {{ job.created_at.strftime('%Y-%m-%d %H:%M:%S') if job.created_at else 'Unknown' }}
+                    </small>
+                </div>
+                <div class="text-end">
+                    {% if job.status == 'completed' %}
+                        <span class="badge bg-success fs-6">
+                            <i class="fas fa-check me-1"></i>Completed
+                        </span>
+                    {% elif job.status == 'processing' %}
+                        <span class="badge bg-primary fs-6">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Processing
+                        </span>
+                    {% elif job.status == 'failed' %}
+                        <span class="badge bg-danger fs-6">
+                            <i class="fas fa-times me-1"></i>Failed
+                        </span>
+                    {% else %}
+                        <span class="badge bg-secondary fs-6">
+                            <i class="fas fa-clock me-1"></i>Pending
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if job.status == 'processing' %}
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>Processing Progress</span>
+                    <span id="progressText">
+                        {% if job.total_sheets and job.processed_sheets %}
+                            {{ job.processed_sheets }}/{{ job.total_sheets }} sheets
+                        {% else %}
+                            Initializing...
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar" role="progressbar" 
+                         style="width: {{ progress_percentage or 0 }}%" 
+                         id="progressBar">
+                    </div>
+                </div>
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Page will auto-refresh every 5 seconds during processing
+                </small>
+            </div>
+            {% endif %}
+            
+            {% if job.error_message %}
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>Error:</strong> {{ job.error_message }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if job.status == 'completed' and final_result %}
+        <!-- Results Section -->
+        <div class="row">
+            <!-- Summary Statistics -->
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>
+                            Summary Statistics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if final_result.summary_stats %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Total Lights Detected:</span>
+                                    <strong class="text-primary">
+                                        {{ final_result.summary_stats.get('total_lights_detected', 0) }}
+                                    </strong>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Unique Types:</span>
+                                    <strong class="text-info">
+                                        {{ final_result.summary_stats.get('total_unique_types', 0) }}
+                                    </strong>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Sheets Processed:</span>
+                                    <strong class="text-success">
+                                        {{ final_result.summary_stats.get('sheets_processed', 0) }}
+                                    </strong>
+                                </div>
+                            </div>
+                            {% if final_result.summary_stats.get('most_common_type') %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Most Common Type:</span>
+                                    <strong class="text-warning">
+                                        {{ final_result.summary_stats.get('most_common_type') }}
+                                    </strong>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <div class="mt-3 pt-3 border-top">
+                            <div class="d-flex justify-content-between">
+                                <span>AI Confidence:</span>
+                                <div>
+                                    {% set confidence = (final_result.confidence_score * 100) | round(1) if final_result.confidence_score else 0 %}
+                                    <span class="badge 
+                                        {% if confidence >= 80 %}bg-success
+                                        {% elif confidence >= 60 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ confidence }}%
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grouped Lights Chart -->
+            <div class="col-lg-8 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Emergency Lights by Type
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="lightsChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Results -->
+        {% if final_result.grouped_lights %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Detailed Fixture Classification
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Symbol/Type</th>
+                                <th>Count</th>
+                                <th>Description</th>
+                                <th>Mounting</th>
+                                <th>Specifications</th>
+                                <th>Sheets</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for symbol, details in final_result.grouped_lights.items() %}
+                            <tr>
+                                <td>
+                                    <strong class="text-primary">{{ symbol }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ details.get('count', 0) }}</span>
+                                </td>
+                                <td>{{ details.get('description', 'N/A') }}</td>
+                                <td>{{ details.get('mounting', 'N/A') }}</td>
+                                <td>
+                                    {% set specs = details.get('specifications', {}) %}
+                                    {% if specs %}
+                                        <small>
+                                            {% if specs.get('voltage') %}{{ specs.voltage }}<br>{% endif %}
+                                            {% if specs.get('wattage') %}{{ specs.wattage }}<br>{% endif %}
+                                            {% if specs.get('lumens') %}{{ specs.lumens }}{% endif %}
+                                        </small>
+                                    {% else %}
+                                        <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% for sheet in details.get('detected_on_sheets', []) %}
+                                        <span class="badge bg-secondary me-1">{{ sheet }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    {% set conf = (details.get('confidence', 0) * 100) | round(1) %}
+                                    <span class="badge 
+                                        {% if conf >= 80 %}bg-success
+                                        {% elif conf >= 60 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ conf }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Detection Details -->
+        {% if detection_results %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-search me-2"></i>
+                    Detection Details by Sheet
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="detectionAccordion">
+                    {% for detection in detection_results %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="heading{{ loop.index }}">
+                            <button class="accordion-button collapsed" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#collapse{{ loop.index }}">
+                                {{ detection.sheet_name }} 
+                                <span class="badge bg-info ms-2">
+                                    {{ (detection.bounding_boxes | length) if detection.bounding_boxes else 0 }} lights
+                                </span>
+                            </button>
+                        </h2>
+                        <div id="collapse{{ loop.index }}" class="accordion-collapse collapse" 
+                             data-bs-parent="#detectionAccordion">
+                            <div class="accordion-body">
+                                {% if detection.bounding_boxes %}
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6>Detected Positions</h6>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>#</th>
+                                                            <th>Position (x1,y1,x2,y2)</th>
+                                                            <th>Size</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {% for bbox in detection.bounding_boxes %}
+                                                        <tr>
+                                                            <td>{{ loop.index }}</td>
+                                                            <td>
+                                                                <small class="font-monospace">
+                                                                    {% if bbox is mapping %}
+                                                                        {{ bbox.get('bounding_box', []) | join(',') }}
+                                                                    {% else %}
+                                                                        {{ bbox | join(',') }}
+                                                                    {% endif %}
+                                                                </small>
+                                                            </td>
+                                                            <td>
+                                                                {% if bbox is mapping and bbox.get('bounding_box') %}
+                                                                    {% set bb = bbox.get('bounding_box') %}
+                                                                    {% if bb | length == 4 %}
+                                                                        <small>{{ bb[2] - bb[0] }}×{{ bb[3] - bb[1] }}</small>
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                        {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6>Extracted Symbols & Text</h6>
+                                            {% if detection.symbols %}
+                                                <strong>Symbols:</strong>
+                                                {% for symbol_group in detection.symbols %}
+                                                    {% if symbol_group %}
+                                                        {% for symbol in symbol_group %}
+                                                            <span class="badge bg-primary me-1">
+                                                                {% if symbol is mapping %}
+                                                                    {{ symbol.get('text', 'Unknown') }}
+                                                                {% else %}
+                                                                    {{ symbol }}
+                                                                {% endif %}
+                                                            </span>
+                                                        {% endfor %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                            
+                                            {% if detection.nearby_text %}
+                                                <div class="mt-2">
+                                                    <strong>Nearby Text:</strong><br>
+                                                    {% for text_group in detection.nearby_text %}
+                                                        {% if text_group %}
+                                                            {% for text in text_group %}
+                                                                <span class="badge bg-secondary me-1">
+                                                                    {% if text is mapping %}
+                                                                        {{ text.get('text', 'Unknown') }}
+                                                                    {% else %}
+                                                                        {{ text }}
+                                                                    {% endif %}
+                                                                </span>
+                                                            {% endfor %}
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <p class="text-muted">No emergency lights detected on this sheet.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% endif %} <!-- End completed status check -->
+        
+        <!-- Action Buttons -->
+        <div class="card">
+            <div class="card-body text-center">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary me-2">
+                    <i class="fas fa-arrow-left me-1"></i>
+                    Back to Upload
+                </a>
+                {% if job.status == 'completed' %}
+                    <button class="btn btn-primary me-2" onclick="downloadResults()">
+                        <i class="fas fa-download me-1"></i>
+                        Download JSON Results
+                    </button>
+                {% endif %}
+                <button class="btn btn-outline-primary" onclick="refreshStatus()">
+                    <i class="fas fa-sync-alt me-1"></i>
+                    Refresh Status
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if job %}
+<script>
+const jobId = {{ job.id }};
+let autoRefreshInterval;
+
+// Auto-refresh for processing jobs
+{% if job.status == 'processing' %}
+autoRefreshInterval = setInterval(refreshStatus, 5000); // Refresh every 5 seconds
+{% endif %}
+
+function refreshStatus() {
+    fetch(`/api/job/${jobId}/status`)
+        .then(response => response.json())
+        .then(data => {
+            // Update progress if processing
+            if (data.status === 'processing') {
+                const progressBar = document.getElementById('progressBar');
+                const progressText = document.getElementById('progressText');
+                
+                if (progressBar && data.progress_percentage !== undefined) {
+                    progressBar.style.width = data.progress_percentage + '%';
+                }
+                
+                if (progressText && data.total_sheets && data.processed_sheets !== undefined) {
+                    progressText.textContent = `${data.processed_sheets}/${data.total_sheets} sheets`;
+                }
+            }
+            
+            // Reload page if status changed to completed or failed
+            if (data.status === 'completed' || data.status === 'failed') {
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                }
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error refreshing status:', error);
+        });
+}
+
+function downloadResults() {
+    fetch(`/api/job/${jobId}/results`)
+        .then(response => response.json())
+        .then(data => {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `emergency_lights_results_${jobId}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        })
+        .catch(error => {
+            console.error('Error downloading results:', error);
+            alert('Error downloading results. Please try again.');
+        });
+}
+
+// Initialize chart if results are available
+{% if job.status == 'completed' and final_result and final_result.grouped_lights %}
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('lightsChart').getContext('2d');
+    
+    const groupedLights = {{ final_result.grouped_lights | tojson }};
+    const labels = Object.keys(groupedLights);
+    const data = labels.map(label => groupedLights[label].count || 0);
+    const colors = [
+        '#0d6efd', '#6f42c1', '#d63384', '#dc3545', '#fd7e14',
+        '#ffc107', '#198754', '#20c997', '#0dcaf0', '#6c757d'
+    ];
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Number of Fixtures',
+                data: data,
+                backgroundColor: colors.slice(0, labels.length),
+                borderColor: colors.slice(0, labels.length),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(context) {
+                            const symbol = context.label;
+                            const details = groupedLights[symbol];
+                            return [
+                                `Description: ${details.description || 'N/A'}`,
+                                `Mounting: ${details.mounting || 'N/A'}`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+});
+{% endif %}
+
+// Clean up interval when leaving page
+window.addEventListener('beforeunload', function() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

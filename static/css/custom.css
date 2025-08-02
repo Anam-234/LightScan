@@ -1,0 +1,418 @@
+/* Emergency Lighting Detection - Custom Styles */
+/* Complements Bootstrap 5 with Replit dark theme */
+
+:root {
+    --custom-primary: var(--bs-primary);
+    --custom-success: var(--bs-success);
+    --custom-info: var(--bs-info);
+    --custom-warning: var(--bs-warning);
+    --custom-danger: var(--bs-danger);
+    --custom-secondary: var(--bs-secondary);
+    
+    /* Custom gradients for enhanced visual appeal */
+    --gradient-primary: linear-gradient(135deg, var(--bs-primary), var(--bs-info));
+    --gradient-success: linear-gradient(135deg, var(--bs-success), var(--bs-info));
+    --gradient-warning: linear-gradient(135deg, var(--bs-warning), var(--bs-danger));
+    
+    /* Animation durations */
+    --animation-fast: 0.15s;
+    --animation-normal: 0.3s;
+    --animation-slow: 0.5s;
+}
+
+/* Enhanced card styling for better visual hierarchy */
+.card {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    transition: transform var(--animation-normal) ease, box-shadow var(--animation-normal) ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.card-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Enhanced hero section styling */
+.display-4 {
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Custom button enhancements */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all var(--animation-normal) ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.btn-primary {
+    background: var(--gradient-primary);
+    border: none;
+}
+
+.btn-success {
+    background: var(--gradient-success);
+    border: none;
+}
+
+/* File upload styling enhancements */
+.form-control-lg {
+    border-radius: 12px;
+    border: 2px dashed rgba(255, 255, 255, 0.2);
+    transition: all var(--animation-normal) ease;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.form-control-lg:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Progress bar enhancements */
+.progress {
+    height: 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: var(--gradient-primary);
+    transition: width var(--animation-slow) ease;
+    position: relative;
+}
+
+.progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+    animation: progressShine 2s infinite;
+}
+
+@keyframes progressShine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Badge enhancements */
+.badge {
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 0.5em 0.75em;
+}
+
+.badge.fs-6 {
+    font-size: 0.9rem !important;
+    padding: 0.6em 1em;
+}
+
+/* Table enhancements */
+.table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    transition: background-color var(--animation-fast) ease;
+}
+
+.table th {
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+/* Accordion enhancements */
+.accordion-button {
+    background: rgba(255, 255, 255, 0.02);
+    border: none;
+    border-radius: 8px !important;
+    margin-bottom: 4px;
+}
+
+.accordion-button:not(.collapsed) {
+    background: rgba(13, 110, 253, 0.1);
+    color: var(--bs-primary);
+}
+
+.accordion-button::after {
+    transition: transform var(--animation-normal) ease;
+}
+
+.accordion-body {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 0 0 8px 8px;
+}
+
+/* Loading animations */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: var(--bs-primary);
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Status indicators */
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+    margin: 0.25rem 0;
+}
+
+.status-indicator.processing {
+    background: rgba(13, 110, 253, 0.1);
+    color: var(--bs-primary);
+    border: 1px solid rgba(13, 110, 253, 0.2);
+}
+
+.status-indicator.completed {
+    background: rgba(25, 135, 84, 0.1);
+    color: var(--bs-success);
+    border: 1px solid rgba(25, 135, 84, 0.2);
+}
+
+.status-indicator.failed {
+    background: rgba(220, 53, 69, 0.1);
+    color: var(--bs-danger);
+    border: 1px solid rgba(220, 53, 69, 0.2);
+}
+
+/* Pipeline step indicators */
+.pipeline-step {
+    position: relative;
+    padding: 1rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all var(--animation-normal) ease;
+}
+
+.pipeline-step:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+}
+
+.pipeline-step .step-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.pipeline-step .step-icon::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity var(--animation-normal) ease;
+}
+
+.pipeline-step:hover .step-icon::before {
+    opacity: 1;
+}
+
+/* Chart container enhancements */
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 1rem 0;
+}
+
+.chart-container canvas {
+    border-radius: 8px;
+}
+
+/* Alert enhancements */
+.alert {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.alert-dismissible .btn-close {
+    opacity: 0.7;
+    transition: opacity var(--animation-fast) ease;
+}
+
+.alert-dismissible .btn-close:hover {
+    opacity: 1;
+}
+
+/* Navigation enhancements */
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+.navbar-brand i {
+    color: var(--bs-warning);
+}
+
+/* Footer styling */
+footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Utility classes for common patterns */
+.text-gradient-primary {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+}
+
+.glass-effect {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hover-lift {
+    transition: transform var(--animation-normal) ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-4px);
+}
+
+/* Responsive enhancements */
+@media (max-width: 768px) {
+    .display-4 {
+        font-size: 2rem;
+    }
+    
+    .pipeline-step {
+        margin-bottom: 1rem;
+    }
+    
+    .chart-container {
+        height: 250px;
+    }
+    
+    .card {
+        margin-bottom: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    
+    .btn-lg {
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+    }
+    
+    .display-4 {
+        font-size: 1.75rem;
+    }
+}
+
+/* Focus states for accessibility */
+.btn:focus,
+.form-control:focus,
+.accordion-button:focus {
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    outline: none;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .card {
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .form-control-lg {
+        border-color: rgba(255, 255, 255, 0.4);
+    }
+    
+    .table th {
+        border-bottom-color: rgba(255, 255, 255, 0.3);
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    
+    .progress-bar::after {
+        animation: none;
+    }
+}
+
+/* Print styles */
+@media print {
+    .navbar,
+    footer,
+    .btn,
+    .alert-dismissible .btn-close {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+    
+    .table {
+        border-collapse: collapse;
+    }
+    
+    .table th,
+    .table td {
+        border: 1px solid #000;
+    }
+}
